@@ -148,6 +148,12 @@ test('help and legal text are preserved outside subscription and advertising dis
     const withoutAdvertisingDisclosure = html => html
       .replace(/[ \t]*<!-- web-account-disclosure:start -->[\s\S]*?<!-- web-account-disclosure:end -->\n?/g, '')
       .replace(/Obowiązuje od [^<]+/, 'POLICY_DATE')
+      // The reviewed November 2026 Meta disclosure is separate from unchanged legal sections.
+      .replace(/Statystyki Google, rozszerzone statystyki demograficzne Google[\s\S]*?(?=<\/div>)/, 'META_CONSENT_SUMMARY')
+      .replace(/<h3>Opcjonalny pomiar kampanii Meta<\/h3>[\s\S]*?(?=<h3 id="reklamy">)/, 'META_DISCLOSURE ')
+      .replace(/\s*<li><strong>Dopasowanie naszych reklam na Facebooku i Instagramie oraz grupy odbiorców<\/strong>[^<]*<\/li>/, '')
+      .replace(/<li><strong>Meta Platforms Ireland<\/strong>[\s\S]*?<\/li>/, 'META_RECIPIENT')
+      .replace(/<li>opcjonalne dane pomiaru kampanii[\s\S]*?<\/li>/, 'META_RETENTION')
       .replace(/Może wyświetlać[\s\S]*?(?=Do żądania reklamy)/, 'AD_SUMMARY ')
       .replace(/<h3 id="reklamy">[\s\S]*?(?=<h2 id="cele">)/, 'AD_SECTION ')
       .replace(/\s*<li><strong>Wyświetlanie (?:niespersonalizowanych banerów|reklam i opcjonalna personalizacja)<\/strong>[^<]*<\/li>/, '')
