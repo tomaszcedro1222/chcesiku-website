@@ -27,7 +27,18 @@ w innym checkoutcie jest starsza i nie stanowi podstawy publikacji.
 - `git diff --check`: bez uwag.
 - Lokalny podgląd PL/EN: nowa sekcja obecna, zachowany układ strony.
 - Brak zmian skryptów analityki, formularzy konta, poleceń, domeny,
-  powiązań mobilnych, konfiguracji wdrożenia i usług backendu.
+  powiązań mobilnych i usług backendu.
+
+## Wdrożenie Pages
+
+- Commit treści: `a969604`. Dwie próby runu `45620746062` zatrzymały się
+  na wykrywaniu artefaktu, mimo poprawnego przesłania `github-pages`.
+- Potwierdzono istniejący artefakt przez publiczne API. Objaw odpowiada
+  https://github.com/actions/deploy-pages/issues/451.
+- W `.github/workflows/pages.yml` rozdzielono przygotowanie i publikację
+  na zadania `prepare` oraz `deploy`, powiązane `needs: prepare`.
+  Akcje, uprawnienia, środowisko, pliki, domena i hosting pozostają te same.
+- Wynik kolejnego wdrożenia wymaga osobnego potwierdzenia na stronie publicznej.
 
 Publikacja tej treści nie publikuje aplikacji, nie włącza zgód użytkownikom
 ani nie zmienia kampanii. Deklaracje sklepów i test grupy Meta są osobnymi
