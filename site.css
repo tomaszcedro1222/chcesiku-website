@@ -1323,7 +1323,7 @@ a,button {
 
 /* Miejski rytm - public pages, December 2026. Account pages use account.css. */
 body { line-height:1.75 }
-h1,h2,h3 { hyphens:none; overflow-wrap:normal }
+h1,h2,h3 { hyphens:none; overflow-wrap:anywhere }
 h1 { letter-spacing:-.025em }
 .site-header { border-color:#20221f22 }
 .nav { min-height:88px }
@@ -1399,7 +1399,7 @@ h1 { letter-spacing:-.025em }
 .page-intro h1 { max-width:20ch }
 .page-intro .lead { max-width:680px }
 .article-header { max-width:960px; padding:34px 0 44px }
-.article-header h1 { font-size:clamp(2.25rem,4.2vw,3.65rem); line-height:1.16; max-width:25ch }
+.article-header h1 { font-size:clamp(2.25rem,4.2vw,3.65rem); line-height:1.16; max-width:25ch; -webkit-hyphens:auto; hyphens:auto; hyphenate-limit-chars:10 5 5 }
 .article-header .section-kicker { display:inline-block; background:var(--yellow); padding:5px 10px; letter-spacing:.07em }
 .article-meta { font-size:.85rem; line-height:1.7 }
 .article-layout { grid-template-columns:minmax(0,720px) minmax(220px,270px); gap:64px }
@@ -1589,7 +1589,7 @@ h1 { letter-spacing:-.025em }
 .hero-city .store-badge img { height:49px }
 .hero-city .fine-print { font-size:.8125rem; line-height:1.65; color:var(--muted); margin:0 }
 .brand-visual { --face-size:260px; min-height:380px; width:100%; margin:0 }
-.brand-tag { font-size:.875rem; padding:13px 16px; border-width:1.5px; line-height:1.3; max-width:100%; white-space:nowrap }
+.brand-tag { font-size:.875rem; padding:13px 16px; border-width:1.5px; line-height:1.3; max-width:100%; white-space:normal; text-wrap:balance; overflow-wrap:anywhere }
 .brand-tag-top { top:calc(50% - var(--face-size) / 2 - 20px); right:max(0px,calc(50% - var(--face-size) / 2 - 20px)) }
 .brand-tag-bottom { bottom:calc(50% - var(--face-size) / 2 - 23px); left:max(0px,calc(50% - var(--face-size) / 2 - 20px)) }
 .benefit-ribbon ul { justify-content:space-between; gap:20px; padding-block:24px }
@@ -1621,6 +1621,7 @@ h1 { letter-spacing:-.025em }
   .nav { min-height:80px }
   .nav-links { display:none }
   .mobile-nav { display:block }
+  .steps-balanced { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:26px }
 }
 @media(max-width:760px) {
   .hero-city { padding:44px 0 35px }
@@ -1628,10 +1629,9 @@ h1 { letter-spacing:-.025em }
   .hero-city h1 { font-size:2.5rem }
   .hero-city .lead { font-size:1rem }
   .brand-visual { --face-size:180px; min-height:380px; width:100%; margin:0 }
-  .brand-tag { font-size:.6875rem; padding:10px }
+  .brand-tag { font-size:.75rem; padding:10px }
   .benefit-ribbon ul { gap:12px; padding-block:24px }
   .benefit-ribbon li { font-size:.75rem; gap:8px }
-  .steps-balanced { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:26px }
 }
 @media(max-width:580px) {
   .wrap { width:calc(100% - 44px) }
@@ -1655,4 +1655,11 @@ h1 { letter-spacing:-.025em }
   .how-heading h2 { font-size:1.6875rem }
   .steps-balanced { gap:22px 18px }
   .steps-balanced h3 { font-size:.9375rem }
+  .steps-balanced p { font-size:.9375rem }
+}
+@media(max-width:380px) {
+  .steps-balanced { grid-template-columns:1fr; gap:20px }
+  .steps-balanced li { display:grid; grid-template-columns:28px minmax(0,1fr); column-gap:12px }
+  .steps-balanced li::before { grid-row:1 / 3; margin:0; padding-top:2px }
+  .steps-balanced h3,.steps-balanced p { grid-column:2 }
 }

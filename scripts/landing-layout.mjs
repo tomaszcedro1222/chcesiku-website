@@ -1,5 +1,5 @@
 /** Shared public landing layouts. Account and referral pages are independent. */
-export const designVersion = '20261208-balanced';
+export const designVersion = '20261208-responsive';
 export const designUpdated = '2026-12-08';
 
 const copy = {
