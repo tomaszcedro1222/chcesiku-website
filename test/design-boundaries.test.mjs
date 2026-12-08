@@ -11,7 +11,7 @@ test('public redesign cannot load into account, invitation or email confirmation
     const styles = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)].map(match => match[0]);
     assert.equal(styles.length, 1, file);
     assert.match(styles[0], /href="\/konto\/account\.css\?/);
-    assert.doesNotMatch(html, /\/site\.css|\/website\.js|\/analytics\.js/);
+    assert.doesNotMatch(html, /\/site\.css|\/website\.js|\/analytics\.js|\/hero-questions\.mjs|\/mascot\.js/);
     assert.match(html, /type="module" src="\/konto\/account\.mjs"/);
     assert.match(html, /id="auth-form"/);
     assert.match(html, /id="download-app"/);

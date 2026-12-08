@@ -1559,12 +1559,12 @@ h1 { letter-spacing:-.025em }
   .mascot-pupil { transition:none }
 }
 
-/* Approved "Wyważony" refinement, 8 December 2026. */
+/* Approved diagonal layout with a compact white header, 8 December 2026. */
 .wrap { width:min(1160px,calc(100% - 80px)) }
-.site-header { position:relative; border-bottom:0 }
-.nav { min-height:98px; flex-wrap:nowrap; padding-block:0; gap:24px; border-bottom:1px solid #20221f26 }
+.site-header { position:relative; border-bottom:0; background:#fff }
+.nav { min-height:72px; flex-wrap:nowrap; padding-block:0; gap:24px; border-bottom:0 }
 .brand { width:auto; font-size:1.55rem; gap:12px; letter-spacing:-.035em }
-.brand img { width:43px; height:43px }
+.brand img { width:38px; height:38px }
 .nav-links { width:auto; flex-wrap:nowrap; gap:22px; font-size:.875rem; line-height:1.3 }
 .nav-links a { min-height:44px; padding-block:12px; white-space:nowrap }
 .nav-links .sign-in { font-size:.81rem; font-weight:500 }
@@ -1580,18 +1580,31 @@ h1 { letter-spacing:-.025em }
 .mobile-nav-links a:hover { background:var(--soft) }
 .mobile-nav-links .language-switch { border:0 }
 .mobile-nav-links .nav-important { background:var(--ink); color:var(--paper) }
-.hero-city { padding:64px 0 58px }
-.hero-city .hero-grid { grid-template-columns:1.25fr 1fr; gap:38px; min-height:463px }
+.hero-city { position:relative; isolation:isolate; padding:40px 0 }
+.hero-city::before { content:''; position:absolute; z-index:-1; inset:0; background:#fff; clip-path:polygon(63% 0,100% 0,100% 100%,48% 100%) }
+.hero-city .hero-grid { grid-template-columns:1fr 1fr; gap:52px; min-height:520px }
+.hero-copy { min-width:0 }
 .hero-city .eyebrow { font-size:.75rem; letter-spacing:.11em; margin-bottom:24px }
 .hero-city h1 { font-size:clamp(2.4rem,5.7vw,3.875rem); font-weight:750; letter-spacing:-.025em; word-spacing:.02em; line-height:1.09; margin-bottom:24px }
 .hero-city .lead { max-width:470px; color:var(--muted); font-size:1.125rem; line-height:1.65; margin-bottom:24px }
 .hero-city .store-badges { gap:12px; margin:0 0 14px }
 .hero-city .store-badge img { height:49px }
 .hero-city .fine-print { font-size:.8125rem; line-height:1.65; color:var(--muted); margin:0 }
-.brand-visual { --face-size:260px; min-height:380px; width:100%; margin:0 }
-.brand-tag { font-size:.875rem; padding:13px 16px; border-width:1.5px; line-height:1.3; max-width:100%; white-space:normal; text-wrap:balance; overflow-wrap:anywhere }
+.brand-visual { --face-size:260px; min-height:520px; width:100%; margin:0 }
+.mascot-face { transform:rotate(-7deg) }
+.brand-tag { font-size:.875rem; padding:13px 16px; border-width:1.5px; line-height:1.3; max-width:100%; white-space:normal; text-wrap:balance; overflow-wrap:anywhere; transform:rotate(4deg); background:#fff }
 .brand-tag-top { top:calc(50% - var(--face-size) / 2 - 20px); right:max(0px,calc(50% - var(--face-size) / 2 - 20px)) }
 .brand-tag-bottom { bottom:calc(50% - var(--face-size) / 2 - 23px); left:max(0px,calc(50% - var(--face-size) / 2 - 20px)) }
+.hero-questions { position:absolute; inset:0; pointer-events:none; user-select:none }
+.hero-question { position:absolute; left:0; top:0; display:block; width:max-content; max-width:min(270px,calc(100% - 24px)); padding:8px 12px; border:1px solid #e5e5dc; border-radius:12px; background:#fff; color:#5d6054; font-size:.875rem; font-weight:500; line-height:1.5; text-wrap:balance; overflow-wrap:anywhere; opacity:0 }
+.hero-question.is-appearing { animation:question-fade 8.5s ease-in-out both }
+.hero-question.is-still { opacity:1 }
+.questions-paused .hero-question { animation-play-state:paused }
+.question-toggle { position:absolute; right:0; bottom:0; min-height:44px; padding:10px 12px; border:0; border-radius:8px; background:#fff; color:#65675d; font:inherit; font-size:.75rem; line-height:1.5; cursor:pointer }
+.question-toggle[hidden] { display:none }
+.question-toggle:hover { color:var(--ink); background:var(--soft) }
+@keyframes question-fade { 0%,100% { opacity:0 } 20%,72% { opacity:1 } }
+@media(prefers-reduced-motion:reduce) { .hero-question.is-appearing { animation:none; opacity:1 } }
 .benefit-ribbon ul { justify-content:space-between; gap:20px; padding-block:24px }
 .benefit-ribbon li { font-size:.875rem; gap:11px }
 .how-section { padding:42px 0 52px }
@@ -1610,7 +1623,7 @@ h1 { letter-spacing:-.025em }
 }
 @media(max-width:1000px) {
   .wrap { width:calc(100% - 56px) }
-  .hero-city .hero-grid { gap:24px; grid-template-columns:1.2fr 1fr }
+  .hero-city .hero-grid { gap:30px; grid-template-columns:1fr 1fr }
   .hero-city .lead { font-size:1.0625rem }
   .hero-city .store-badges { gap:8px }
   .hero-city .store-badge img { height:42px }
@@ -1618,27 +1631,27 @@ h1 { letter-spacing:-.025em }
   .brand-tag { font-size:.75rem; padding:11px 12px }
 }
 @media(max-width:860px) {
-  .nav { min-height:80px }
+  .nav { min-height:72px }
   .nav-links { display:none }
   .mobile-nav { display:block }
   .steps-balanced { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:26px }
 }
 @media(max-width:760px) {
-  .hero-city { padding:44px 0 35px }
+  .hero-city { padding:35px 0 }
   .hero-city .hero-grid { grid-template-columns:1.2fr 1fr; gap:22px }
   .hero-city h1 { font-size:2.5rem }
   .hero-city .lead { font-size:1rem }
-  .brand-visual { --face-size:180px; min-height:380px; width:100%; margin:0 }
+  .brand-visual { --face-size:180px; min-height:520px; width:100%; margin:0 }
   .brand-tag { font-size:.75rem; padding:10px }
   .benefit-ribbon ul { gap:12px; padding-block:24px }
   .benefit-ribbon li { font-size:.75rem; gap:8px }
 }
 @media(max-width:580px) {
   .wrap { width:calc(100% - 44px) }
-  .nav { min-height:76px }
+  .nav { min-height:64px }
   .brand { font-size:1.375rem; gap:10px }
   .brand span { font-size:inherit }
-  .brand img { width:36px; height:36px }
+  .brand img { width:34px; height:34px }
   .hero-city { padding:35px 0 24px }
   .hero-city .hero-grid { grid-template-columns:1fr; gap:24px; min-height:0 }
   .hero-city .eyebrow { font-size:.6875rem; letter-spacing:.075em; margin-bottom:22px }
@@ -1646,7 +1659,7 @@ h1 { letter-spacing:-.025em }
   .hero-city .lead { margin-bottom:22px }
   .hero-city .store-badge img { height:41px }
   .hero-city .fine-print { font-size:.75rem }
-  .brand-visual { --face-size:195px; min-height:300px; width:min(320px,100%); margin:auto }
+  .brand-visual { --face-size:195px; min-height:500px; width:min(340px,100%); margin:auto }
   .brand-tag { font-size:.75rem; padding:10px 12px }
   .benefit-ribbon ul { flex-direction:column; gap:13px; padding-block:23px }
   .benefit-ribbon li { font-size:.875rem }
@@ -1656,6 +1669,13 @@ h1 { letter-spacing:-.025em }
   .steps-balanced { gap:22px 18px }
   .steps-balanced h3 { font-size:.9375rem }
   .steps-balanced p { font-size:.9375rem }
+}
+@media(max-width:620px) {
+  .hero-city .hero-grid { grid-template-columns:1fr; gap:24px; min-height:0 }
+  .hero-city::before { display:none }
+  .brand-visual { isolation:isolate; min-height:500px; width:min(340px,100%); margin:auto }
+  .brand-visual::before { content:''; position:absolute; z-index:-1; top:-50px; bottom:-35px; left:calc((100vw - 100%) / -2); width:100vw; background:#fff; clip-path:polygon(0 13%,100% 0,100% 100%,0 100%) }
+  .hero-question { font-size:.8125rem }
 }
 @media(max-width:380px) {
   .steps-balanced { grid-template-columns:1fr; gap:20px }

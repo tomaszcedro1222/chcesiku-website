@@ -2,7 +2,27 @@
 
 Statyczna strona publikowana przez istniejący GitHub Pages. Na serwerze nie wymaga Node.js ani bazy danych. Wygenerowane pliki HTML i PNG są zapisane w repozytorium; workflow publikuje je bez dodatkowego budowania.
 
-## Żółty wygląd „Wyważony” (08.12.2026)
+## Ukośny podział i animowane pytania (08.12.2026)
+
+Aktualny, zatwierdzony kierunek to wariant 4 z niższym białym nagłówkiem
+(72 px na komputerze, 64 px na telefonie), żółtym polem tekstowym i białym
+ukośnym tłem maskotki. Na telefonie sekcje układają się jedna pod drugą.
+Logo nie ma dodatkowej apli, ramki ani cienia. Istniejące treści i dymki pozostają.
+
+`hero-questions.mjs` dodaje 16 pytań w każdym języku tylko na stronach głównych
+PL/EN. Pytania pojawiają się i znikają przez 8,5 s; losowanie używa rzeczywistych
+wymiarów tekstu i omija maskotkę, stałe dymki, przycisk pauzy oraz inne pytania,
+również te zanikające. Przy braku miejsca pomija próbę. Maksymalnie wyświetla dwa
+pytania, a w wąskiej kolumnie jedno. Zmiana rozmiaru przelicza rozmieszczenie.
+
+Przycisk pozwala wstrzymać animację, ukryta karta i sekcja poza ekranem również
+ją wstrzymują. `prefers-reduced-motion` daje pojedyncze statyczne pytanie.
+Dekoracje są pomijane przez czytniki ekranu; główna treść strony jest zwykłym HTML.
+Moduł nie używa sieci ani pamięci użytkownika. Konto i polecenia nie ładują go.
+Wersja CSS/skryptów: `20261208-diagonal-questions`. Kontrole i punkt powrotu:
+[wydanie z 8 grudnia](RELEASE_20261208.md#ukośny-podział-i-pytania-wokół-maskotki).
+
+## Poprzedni żółty wygląd „Wyważony” (08.12.2026)
 
 Właściciel wybrał żółty kierunek „Miejski rytm”, następnie pierwszy z trzech
 dopracowanych układów - „Wyważony” - i zlecił publikację z możliwością powrotu.

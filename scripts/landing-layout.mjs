@@ -1,5 +1,5 @@
 /** Shared public landing layouts. Account and referral pages are independent. */
-export const designVersion = '20261208-responsive';
+export const designVersion = '20261208-diagonal-questions';
 export const designUpdated = '2026-12-08';
 
 const copy = {
@@ -9,6 +9,7 @@ const copy = {
     lead: 'Znajdź najbliższą toaletę, która pasuje do Twoich potrzeb. Wybierz miejsce i daj się poprowadzić.',
     note: 'Bezpłatnie na iPhone’a i Androida.<br>Szukanie bez zakładania konta.',
     tagTop: 'Na co dzień i na wyjazd.', tagBottom: 'Mniej szukania to mniej stresu.',
+    pauseQuestions: 'Wstrzymaj pytania',
     ribbon: ['W Twojej okolicy', 'Na całym świecie', 'Z nawigacją w aplikacji'],
     howId: 'jak-dziala', howKicker: 'Bez zbędnych kroków', howTitle: 'Po prostu wyjdź z domu.',
     howLead: 'Czytelna lista, przydatne filtry i kierunek dojścia. Zostaw sobie więcej czasu na to, po co wychodzisz.',
@@ -41,6 +42,7 @@ const copy = {
     lead: 'Find public toilets and restrooms near you. Check the facilities, choose a place and let the app guide you there.',
     note: 'Free on iPhone and Android.<br>Search without creating an account.',
     tagTop: 'Everyday outings. New adventures.', tagBottom: 'Less searching means less stress.',
+    pauseQuestions: 'Pause questions',
     ribbon: ['Near you', 'Around the world', 'Directions in the app'],
     howId: 'how-it-works', howKicker: 'A few simple steps', howTitle: 'Head out with confidence.',
     howLead: 'A clear list, useful filters and directions. Spend more time doing what you went out for.',
@@ -70,14 +72,16 @@ const copy = {
 };
 
 function brandVisual(c) {
-  return `<div class="brand-visual" aria-hidden="true">
-    <div class="mascot-face" data-mascot>
+  return `<div class="brand-visual" data-question-scene>
+    <div class="hero-questions" aria-hidden="true"></div>
+    <div class="mascot-face" data-mascot aria-hidden="true">
       <img src="/assets/chce-siku-brand-560.webp" alt="" width="560" height="560" fetchpriority="high">
       <span class="mascot-eye mascot-eye-left"><span class="mascot-pupil"></span></span>
       <span class="mascot-eye mascot-eye-right"><span class="mascot-pupil"></span></span>
     </div>
-    <span class="brand-tag brand-tag-top">${c.tagTop}</span>
-    <span class="brand-tag brand-tag-bottom">${c.tagBottom}</span>
+    <span class="brand-tag brand-tag-top" aria-hidden="true">${c.tagTop}</span>
+    <span class="brand-tag brand-tag-bottom" aria-hidden="true">${c.tagBottom}</span>
+    <button class="question-toggle" type="button" aria-pressed="false" hidden>${c.pauseQuestions}</button>
   </div>`;
 }
 
@@ -91,7 +95,7 @@ function filters(c) {
 export function homeLayout({lang, badges, cards, faq, cta}) {
   const c = copy[lang];
   return `<section class="hero hero-city"><div class="hero-grid wrap">
-    <div><span class="eyebrow">${c.eyebrow}</span><h1>${c.headline}</h1>
+    <div class="hero-copy"><span class="eyebrow">${c.eyebrow}</span><h1>${c.headline}</h1>
       <p class="lead">${c.lead}</p>${badges()}<p class="fine-print">${c.note}</p>
     </div>${brandVisual(c)}</div></section>
   <div class="benefit-ribbon"><ul class="wrap">${c.ribbon.map(label => `<li>${label}</li>`).join('')}</ul></div>
@@ -105,7 +109,8 @@ export function homeLayout({lang, badges, cards, faq, cta}) {
   </div></section>
   <section class="section section-quiet"><div class="wrap">${faq()}</div></section>
   <section class="wrap closing-section">${cta()}</section>
-  <script src="/mascot.js?v=${designVersion}" defer></script>`;
+  <script src="/mascot.js?v=${designVersion}" defer></script>
+  <script type="module" src="/hero-questions.mjs?v=${designVersion}"></script>`;
 }
 
 export function downloadLayout({lang, badges, faq}) {
