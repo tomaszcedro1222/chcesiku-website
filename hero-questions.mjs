@@ -52,131 +52,205 @@ function shuffled(values, random = Math.random) {
   return result;
 }
 
-/** Use measured rectangles, including fading questions, instead of guessed text lengths. */
-export function findFreePosition(bounds, size, blocked, random = Math.random) {
-  const margin = 12;
-  const maxX = bounds.width - size.width - margin;
-  const maxY = bounds.height - size.height - margin;
-  if (size.width <= 0 || size.height <= 0 || maxX < margin || maxY < margin) return null;
-  const free = point => point.left >= margin && point.left <= maxX && point.top >= margin &&
-    point.top <= maxY && blocked.every(rect => !overlaps({...point, ...size}, rect));
-  for (let i = 0; i < 80; i++) {
-    const point = {left:margin + random() * (maxX - margin), top:margin + random() * (maxY - margin)};
+/** Read the same polygon that paints the background, rather than a second guessed diagonal. */
+export function whitePolygon(rect, clipPath, origin = {left:0, top:0}) {
+  const coordinates = clipPath.match(/^polygon\((.*)\)$/)?.[1];
+  if (!coordinates) return [];
+  return coordinates.split(',').map(pair => {
+    const [x, y] = pair.trim().split(/\s+/);
+    const value = (part, size) => parseFloat(part) * (part.endsWith('%') ? size / 100 : 1);
+    return {x:rect.left - origin.left + value(x, rect.width),
+      y:rect.top - origin.top + value(y, rect.height)};
+  });
+}
+
+export function insideWhite(rect, polygon, margin = 16) {
+  if (polygon.length < 3) return false;
+  const corners = [
+    [rect.left - margin, rect.top - margin],
+    [rect.left + rect.width + margin, rect.top - margin],
+    [rect.left + rect.width + margin, rect.top + rect.height + margin],
+    [rect.left - margin, rect.top + rect.height + margin],
+  ];
+  return corners.every(([x, y]) => polygon.every((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x) >= -0.01;
+  }));
+}
+
+export function findFreePosition(bounds, dimensions, blocked, random = Math.random, polygon = [
+  {x:0,y:0}, {x:bounds.width,y:0}, {x:bounds.width,y:bounds.height}, {x:0,y:bounds.height},
+]) {
+  const size = {width:dimensions.width, height:dimensions.height};
+  const margin = 16;
+  const minX = Math.max(margin, Math.min(...polygon.map(p => p.x)) + margin);
+  const minY = Math.max(margin, Math.min(...polygon.map(p => p.y)) + margin);
+  const maxX = Math.min(bounds.width, Math.max(...polygon.map(p => p.x))) - size.width - margin;
+  const maxY = Math.min(bounds.height, Math.max(...polygon.map(p => p.y))) - size.height - margin;
+  if (size.width <= 0 || size.height <= 0 || maxX < minX || maxY < minY) return null;
+  const free = point => point.left >= minX && point.left <= maxX && point.top >= minY &&
+    point.top <= maxY && insideWhite({...point, ...size}, polygon, margin) &&
+    blocked.every(rect => !overlaps({...point, ...size}, rect, 18));
+  for (let i = 0; i < 160; i++) {
+    const point = {left:minX + random() * (maxX - minX), top:minY + random() * (maxY - minY)};
     if (free(point)) return point;
   }
-  // Exact obstacle edges also find narrow free bands that random sampling can miss.
-  const xs = [margin, maxX, ...blocked.flatMap(r => [r.left + r.width + 12, r.left - size.width - 12])];
-  const ys = [margin, maxY, ...blocked.flatMap(r => [r.top + r.height + 12, r.top - size.height - 12])];
+  // Include obstacle edges and a grid to find narrow bands near the diagonal.
+  const xs = [minX, maxX, ...blocked.flatMap(r => [r.left + r.width + 18, r.left - size.width - 18])];
+  const ys = [minY, maxY, ...blocked.flatMap(r => [r.top + r.height + 18, r.top - size.height - 18])];
+  for (let x = minX; x <= maxX; x += 24) xs.push(x);
+  for (let y = minY; y <= maxY; y += 24) ys.push(y);
   return shuffled(xs.flatMap(left => ys.map(top => ({left, top}))), random).find(free) || null;
+}
+
+export function arrangeQuestions(bounds, sizes, blocked, polygon, random = Math.random) {
+  const order = sizes.map(({width,height}, index) => ({width,height,index})).sort((a,b) => b.height - a.height);
+  let best = [];
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const occupied = [...blocked];
+    const result = [];
+    for (const {index, ...size} of order) {
+      const point = findFreePosition(bounds, size, occupied, random, polygon);
+      if (!point) break;
+      result.push({index, ...point});
+      occupied.push({...point, ...size});
+    }
+    if (result.length > best.length) best = result;
+    if (best.length === sizes.length) break;
+  }
+  return best;
 }
 
 export function mountQuestions(scene, doc = document, win = window) {
   const layer = scene.querySelector('.hero-questions');
-  const toggle = scene.querySelector('.question-toggle');
-  if (!layer || !toggle) return;
-  const en = doc.documentElement.lang.startsWith('en');
-  const pool = questions[en ? 'en' : 'pl'];
+  const mascot = scene.querySelector('.mascot-face');
+  if (!layer || !mascot) return;
+  const pool = questions[doc.documentElement.lang.startsWith('en') ? 'en' : 'pl'];
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
   const active = new Set();
   let queue = shuffled(pool);
   let timer = 0;
   let resizeFrame = 0;
-  let userPaused = false;
+  let leaving = null;
   const initial = scene.getBoundingClientRect();
   let inView = initial.bottom > 0 && initial.top < win.innerHeight;
-  const running = () => !userPaused && !reduced.matches && !doc.hidden && inView;
-
-  function schedule(delay = 4400) {
-    win.clearTimeout(timer);
-    timer = 0;
-    if (!running()) return;
-    timer = win.setTimeout(() => {
-      timer = 0;
-      addQuestion();
-      schedule();
-    }, delay);
-  }
-
-  function obstacles() {
+  const running = () => !reduced.matches && !doc.hidden && inView;
+  const bounds = () => ({width:scene.clientWidth, height:scene.clientHeight});
+  const polygon = () => {
+    const area = [...scene.querySelectorAll('.hero-white-space, .hero-mobile-white')]
+      .find(el => win.getComputedStyle(el).display !== 'none');
+    return area ? whitePolygon(area.getBoundingClientRect(), win.getComputedStyle(area).clipPath,
+      scene.getBoundingClientRect()) : [];
+  };
+  const relative = el => {
     const base = scene.getBoundingClientRect();
-    const fixed = [...scene.querySelectorAll('.mascot-face, .brand-tag, .question-toggle')];
-    return [...fixed, ...active].filter(el => !el.hidden).map(el => {
-      const rect = el.getBoundingClientRect();
-      // Include the mascot's and labels' painted shadows outside their border boxes.
-      const shadow = el.classList.contains('mascot-face') ? 20 : el.classList.contains('brand-tag') ? 6 : 0;
-      return {left:rect.left - base.left, top:rect.top - base.top,
-        width:rect.width + shadow, height:rect.height + shadow};
-    });
-  }
-
-  function addQuestion(still = false) {
-    const limit = scene.clientWidth < 420 || still ? 1 : 2;
-    if (active.size >= limit) return;
-    if (!queue.length) queue = shuffled(pool);
+    const rect = el.getBoundingClientRect();
+    const shadow = el === mascot ? 20 : 0;
+    return {left:rect.left - base.left, top:rect.top - base.top,
+      width:rect.width + shadow, height:rect.height + shadow};
+  };
+  const obstacles = () => [...scene.querySelectorAll('.mascot-face, .hero-copy'), ...active].map(relative);
+  const create = text => {
     const node = doc.createElement('span');
     node.className = 'hero-question';
-    node.textContent = queue[0];
+    node.textContent = text;
+    // Measure without briefly painting at the origin.
+    node.style.visibility = 'hidden';
     layer.append(node);
-    const rect = node.getBoundingClientRect();
-    const point = findFreePosition({width:scene.clientWidth, height:scene.clientHeight},
-      {width:rect.width, height:rect.height}, obstacles());
-    if (!point) { node.remove(); return; }
-    queue.shift();
+    return node;
+  };
+  const place = (node, point) => {
     node.style.left = `${point.left}px`;
     node.style.top = `${point.top}px`;
+    node.style.visibility = '';
     active.add(node);
-    if (still) node.classList.add('is-still');
-    else {
-      node.addEventListener('animationend', () => {
-        active.delete(node);
-        node.remove();
-        if (running()) schedule(700 + Math.random() * 700);
-      }, {once:true});
-      node.classList.add('is-appearing');
-    }
+    if (!reduced.matches) node.classList.add('is-appearing');
+  };
+
+  function schedule() {
+    win.clearTimeout(timer);
+    timer = 0;
+    if (running() && !leaving && active.size) timer = win.setTimeout(rotate, 4200);
   }
 
-  function sync() {
-    toggle.hidden = reduced.matches;
-    toggle.setAttribute('aria-pressed', String(userPaused));
-    toggle.textContent = userPaused ? (en ? 'Resume questions' : 'Wznów pytania') :
-      (en ? 'Pause questions' : 'Wstrzymaj pytania');
-    scene.classList.toggle('questions-paused', !running());
-    if (!active.size) addQuestion(reduced.matches || userPaused);
-    schedule();
+  function addReplacement(previous) {
+    if (!queue.length) queue = shuffled(pool);
+    const visible = new Set([...active].map(el => el.textContent));
+    const candidates = [...queue, ...shuffled(pool)].filter(text => !visible.has(text) && text !== previous.textContent);
+    for (const text of candidates) {
+      const node = create(text);
+      const point = findFreePosition(bounds(), relative(node), obstacles(), Math.random, polygon());
+      if (point) {
+        queue = queue.filter(value => value !== text);
+        place(node, point);
+        return;
+      }
+      node.remove();
+    }
+    // Extreme zoom can leave room only for the previous phrase. Keep its known safe box.
+    previous.classList.remove('is-leaving', 'is-appearing');
+    layer.append(previous);
+    active.add(previous);
+    if (!reduced.matches) previous.classList.add('is-appearing');
+  }
+
+  function rotate() {
+    timer = 0;
+    if (!running()) return;
+    const node = active.values().next().value;
+    leaving = node;
+    node.classList.remove('is-appearing');
+    node.classList.add('is-leaving');
+    node.addEventListener('animationend', event => {
+      if (event.animationName !== 'question-out' || !active.has(node)) return;
+      active.delete(node);
+      node.remove();
+      leaving = null;
+      addReplacement(node);
+      schedule();
+    }, {once:true});
   }
 
   function resetLayout() {
     resizeFrame = 0;
+    win.clearTimeout(timer);
+    leaving = null;
     active.forEach(node => node.remove());
     active.clear();
+    if (queue.length < 4) queue = shuffled(pool);
+    const nodes = queue.splice(0,4).map(create);
+    const positions = arrangeQuestions(bounds(), nodes.map(relative), obstacles(), polygon());
+    for (const point of positions) place(nodes[point.index], point);
+    nodes.filter(node => !active.has(node)).forEach(node => node.remove());
     sync();
   }
 
-  toggle.addEventListener('click', () => {
-    userPaused = !userPaused;
-    // A static fallback created during resize must resume its normal lifecycle.
-    if (!userPaused && [...active].some(node => node.classList.contains('is-still'))) resetLayout();
-    else sync();
-  });
-  reduced.addEventListener('change', resetLayout);
-  doc.addEventListener('visibilitychange', sync);
-  win.addEventListener('pagehide', () => { win.clearTimeout(timer); });
-  win.addEventListener('pageshow', sync);
-  if (win.IntersectionObserver) {
-    new win.IntersectionObserver(entries => {
-      inView = entries[0].isIntersecting;
-      sync();
-    }).observe(scene);
+  function sync() {
+    scene.classList.toggle('questions-paused', !running());
+    schedule();
   }
+
   const relayout = () => {
     if (resizeFrame) win.cancelAnimationFrame(resizeFrame);
     resizeFrame = win.requestAnimationFrame(resetLayout);
   };
+  reduced.addEventListener('change', resetLayout);
+  doc.addEventListener('visibilitychange', sync);
+  win.addEventListener('pagehide', () => win.clearTimeout(timer));
+  win.addEventListener('pageshow', sync);
+  if (win.IntersectionObserver) {
+    new win.IntersectionObserver(entries => { inView = entries[0].isIntersecting; sync(); }).observe(scene);
+  } else {
+    win.addEventListener('scroll', () => {
+      const rect = scene.getBoundingClientRect();
+      const next = rect.bottom > 0 && rect.top < win.innerHeight;
+      if (next !== inView) { inView = next; sync(); }
+    }, {passive:true});
+  }
   if (win.ResizeObserver) new win.ResizeObserver(relayout).observe(scene);
-  else win.addEventListener('resize', relayout, {passive:true});
+  win.addEventListener('resize', relayout, {passive:true});
   doc.fonts?.ready.then(relayout);
-  sync();
+  resetLayout();
 }
 
 if (typeof document !== 'undefined') {

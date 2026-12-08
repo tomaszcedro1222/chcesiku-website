@@ -1581,7 +1581,8 @@ h1 { letter-spacing:-.025em }
 .mobile-nav-links .language-switch { border:0 }
 .mobile-nav-links .nav-important { background:var(--ink); color:var(--paper) }
 .hero-city { position:relative; isolation:isolate; padding:40px 0 }
-.hero-city::before { content:''; position:absolute; z-index:-1; inset:0; background:#fff; clip-path:polygon(63% 0,100% 0,100% 100%,48% 100%) }
+.hero-white-space { position:absolute; z-index:-1; inset:0; background:#fff; clip-path:polygon(63% 0,100% 0,100% 100%,48% 100%) }
+.hero-mobile-white { display:none }
 .hero-city .hero-grid { grid-template-columns:1fr 1fr; gap:52px; min-height:520px }
 .hero-copy { min-width:0 }
 .hero-city .eyebrow { font-size:.75rem; letter-spacing:.11em; margin-bottom:24px }
@@ -1590,21 +1591,17 @@ h1 { letter-spacing:-.025em }
 .hero-city .store-badges { gap:12px; margin:0 0 14px }
 .hero-city .store-badge img { height:49px }
 .hero-city .fine-print { font-size:.8125rem; line-height:1.65; color:var(--muted); margin:0 }
-.brand-visual { --face-size:260px; min-height:520px; width:100%; margin:0 }
+.brand-visual { --face-size:260px; min-height:600px; width:100%; margin:0 }
 .mascot-face { transform:rotate(-7deg) }
-.brand-tag { font-size:.875rem; padding:13px 16px; border-width:1.5px; line-height:1.3; max-width:100%; white-space:normal; text-wrap:balance; overflow-wrap:anywhere; transform:rotate(4deg); background:#fff }
-.brand-tag-top { top:calc(50% - var(--face-size) / 2 - 20px); right:max(0px,calc(50% - var(--face-size) / 2 - 20px)) }
-.brand-tag-bottom { bottom:calc(50% - var(--face-size) / 2 - 23px); left:max(0px,calc(50% - var(--face-size) / 2 - 20px)) }
+/* Text uses the whole white polygon, including the space outside the content wrap. */
 .hero-questions { position:absolute; inset:0; pointer-events:none; user-select:none }
-.hero-question { position:absolute; left:0; top:0; display:block; width:max-content; max-width:min(270px,calc(100% - 24px)); padding:8px 12px; border:1px solid #e5e5dc; border-radius:12px; background:#fff; color:#5d6054; font-size:.875rem; font-weight:500; line-height:1.5; text-wrap:balance; overflow-wrap:anywhere; opacity:0 }
-.hero-question.is-appearing { animation:question-fade 8.5s ease-in-out both }
-.hero-question.is-still { opacity:1 }
+.hero-question { position:absolute; left:0; top:0; display:block; width:max-content; max-width:min(290px,calc(100% - 44px)); padding:0; border:0; border-radius:0; background:transparent; color:#62645b; font-size:clamp(1.125rem,1.4vw,1.375rem); font-weight:550; line-height:1.45; text-wrap:balance; overflow-wrap:anywhere; opacity:1 }
+.hero-question.is-appearing { animation:question-in 1.2s ease-in-out both }
+.hero-question.is-leaving { animation:question-out 1.2s ease-in-out both }
 .questions-paused .hero-question { animation-play-state:paused }
-.question-toggle { position:absolute; right:0; bottom:0; min-height:44px; padding:10px 12px; border:0; border-radius:8px; background:#fff; color:#65675d; font:inherit; font-size:.75rem; line-height:1.5; cursor:pointer }
-.question-toggle[hidden] { display:none }
-.question-toggle:hover { color:var(--ink); background:var(--soft) }
-@keyframes question-fade { 0%,100% { opacity:0 } 20%,72% { opacity:1 } }
-@media(prefers-reduced-motion:reduce) { .hero-question.is-appearing { animation:none; opacity:1 } }
+@keyframes question-in { from { opacity:0 } to { opacity:1 } }
+@keyframes question-out { from { opacity:1 } to { opacity:0 } }
+@media(prefers-reduced-motion:reduce) { .hero-question.is-appearing,.hero-question.is-leaving { animation:none; opacity:1 } }
 .benefit-ribbon ul { justify-content:space-between; gap:20px; padding-block:24px }
 .benefit-ribbon li { font-size:.875rem; gap:11px }
 .how-section { padding:42px 0 52px }
@@ -1628,6 +1625,7 @@ h1 { letter-spacing:-.025em }
   .hero-city .store-badges { gap:8px }
   .hero-city .store-badge img { height:42px }
   .brand-visual { --face-size:220px }
+  .hero-question { max-width:min(240px,calc(100% - 44px)) }
   .brand-tag { font-size:.75rem; padding:11px 12px }
 }
 @media(max-width:860px) {
@@ -1641,7 +1639,7 @@ h1 { letter-spacing:-.025em }
   .hero-city .hero-grid { grid-template-columns:1.2fr 1fr; gap:22px }
   .hero-city h1 { font-size:2.5rem }
   .hero-city .lead { font-size:1rem }
-  .brand-visual { --face-size:180px; min-height:520px; width:100%; margin:0 }
+  .brand-visual { --face-size:180px; min-height:600px; width:100%; margin:0 }
   .brand-tag { font-size:.75rem; padding:10px }
   .benefit-ribbon ul { gap:12px; padding-block:24px }
   .benefit-ribbon li { font-size:.75rem; gap:8px }
@@ -1659,7 +1657,7 @@ h1 { letter-spacing:-.025em }
   .hero-city .lead { margin-bottom:22px }
   .hero-city .store-badge img { height:41px }
   .hero-city .fine-print { font-size:.75rem }
-  .brand-visual { --face-size:195px; min-height:500px; width:min(340px,100%); margin:auto }
+  .brand-visual { --face-size:195px; min-height:640px; width:min(340px,100%); margin:auto }
   .brand-tag { font-size:.75rem; padding:10px 12px }
   .benefit-ribbon ul { flex-direction:column; gap:13px; padding-block:23px }
   .benefit-ribbon li { font-size:.875rem }
@@ -1670,12 +1668,12 @@ h1 { letter-spacing:-.025em }
   .steps-balanced h3 { font-size:.9375rem }
   .steps-balanced p { font-size:.9375rem }
 }
-@media(max-width:620px) {
+@media(max-width:760px) {
   .hero-city .hero-grid { grid-template-columns:1fr; gap:24px; min-height:0 }
-  .hero-city::before { display:none }
-  .brand-visual { isolation:isolate; min-height:500px; width:min(340px,100%); margin:auto }
-  .brand-visual::before { content:''; position:absolute; z-index:-1; top:-50px; bottom:-35px; left:calc((100vw - 100%) / -2); width:100vw; background:#fff; clip-path:polygon(0 13%,100% 0,100% 100%,0 100%) }
-  .hero-question { font-size:.8125rem }
+  .hero-white-space { display:none }
+  .brand-visual { isolation:isolate; min-height:640px; width:min(340px,100%); margin:auto }
+  .hero-mobile-white { display:block; position:absolute; z-index:-1; top:-50px; bottom:-24px; left:calc((100vw - 100%) / -2); width:100vw; background:#fff; clip-path:polygon(0 13%,100% 0,100% 100%,0 100%) }
+  .hero-question { font-size:1.125rem }
 }
 @media(max-width:380px) {
   .steps-balanced { grid-template-columns:1fr; gap:20px }

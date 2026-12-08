@@ -1,36 +1,40 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {findFreePosition, mountQuestions, overlaps, questions} from '../hero-questions.mjs';
+import {arrangeQuestions, findFreePosition, insideWhite, mountQuestions, overlaps, questions, whitePolygon} from '../hero-questions.mjs';
 
 function seeded(seed) {
   return () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
 }
 
-test('questions stay in the scene and clear the rotated mascot, labels, control and other fading questions', () => {
-  for (const width of [276, 340, 420, 554]) {
-    const bounds = {width, height:520};
-    const blocked = [
-      {left:width / 2 - 110, top:140, width:240, height:240},
-      {left:width / 2 - 112, top:120, width:224, height:54},
-      {left:width / 2 - 125, top:346, width:250, height:54},
-      {left:width - 150, top:476, width:150, height:44},
-    ];
-    for (let seed = 1; seed <= 200; seed++) {
-      const random = seeded(seed);
-      const occupied = [...blocked];
-      for (let i = 0; i < (width < 420 ? 1 : 2); i++) {
-        const size = {width:Math.min(width - 24, 245), height:64};
-        const point = findFreePosition(bounds, size, occupied, random);
-        assert.ok(point, `room for question ${i + 1}, width ${width}, seed ${seed}`);
-        const rect = {...point, ...size};
-        assert.ok(rect.left >= 12 && rect.top >= 12);
-        assert.ok(rect.left + rect.width <= width - 12);
-        assert.ok(rect.top + rect.height <= bounds.height - 12);
-        assert.ok(occupied.every(other => !overlaps(rect, other)));
+test('four measured questions fit inside the white diagonal without covering the mascot', () => {
+  const cases = [
+    {width:1366, height:680, face:{left:740,top:190,width:310,height:310}, clip:'polygon(63% 0,100% 0,100% 100%,48% 100%)', sizes:[{width:290,height:56},{width:220,height:28},{width:290,height:56},{width:260,height:56}]},
+    {width:820, height:680, face:{left:470,top:200,width:260,height:260}, clip:'polygon(63% 0,100% 0,100% 100%,48% 100%)', sizes:[{width:240,height:78},{width:230,height:52},{width:240,height:52},{width:210,height:26}]},
+    ...[320,390,760].map(width => ({width,height:714,face:{left:width/2-110,top:260,width:240,height:240},clip:'polygon(0 13%,100% 0,100% 100%,0 100%)',sizes:[{width:240,height:78},{width:220,height:52},{width:240,height:78},{width:200,height:26}]})),
+  ];
+  for (const {width,height,face,clip,sizes} of cases) {
+    const bounds = {width,height};
+    const polygon = whitePolygon({left:0,top:0,width,height},clip);
+    for (let seed=1;seed<=100;seed++) {
+      const points = arrangeQuestions(bounds,sizes,[face],polygon,seeded(seed));
+      assert.equal(points.length,4,`four questions at ${width}px, seed ${seed}`);
+      const occupied = [face];
+      for (const point of points) {
+        const rect = {...point,...sizes[point.index]};
+        assert.ok(insideWhite(rect,polygon));
+        assert.ok(occupied.every(other => !overlaps(rect,other)));
         occupied.push(rect);
       }
     }
   }
+});
+
+test('all four text corners must clear the actual diagonal, including its safety margin', () => {
+  const polygon = whitePolygon({left:100,top:40,width:1000,height:600},
+    'polygon(63% 0px,100% 0px,100% 100%,48% 100%)',{left:100,top:40});
+  assert.deepEqual(polygon,[{x:630,y:0},{x:1000,y:0},{x:1000,y:600},{x:480,y:600}]);
+  assert.equal(insideWhite({left:580,top:100,width:200,height:60},polygon),false);
+  assert.equal(insideWhite({left:650,top:40,width:250,height:60},polygon),true);
 });
 
 test('a narrow free band is found even when random sampling misses it', () => {
@@ -64,7 +68,7 @@ function fixture({reduced = false, lang = 'pl'} = {}) {
   class Element extends EventTarget {
     constructor(rect = {}) {
       super();
-      this.rect = {left:0, top:0, width:200, height:50, ...rect};
+      this.rect = {left:0, top:0, width:270, height:55, ...rect};
       this.style = {};
       this.children = [];
       this.hidden = false;
@@ -73,6 +77,7 @@ function fixture({reduced = false, lang = 'pl'} = {}) {
       this.classList = {
         contains: value => this.className.split(' ').includes(value),
         add: value => { this.className += ` ${value}`; },
+        remove: (...values) => { this.className = this.className.split(' ').filter(v=>!values.includes(v)).join(' '); },
         toggle: (value, enabled) => {
           this.className = this.className.split(' ').filter(v => v !== value).join(' ');
           if (enabled) this.classList.add(value);
@@ -89,15 +94,15 @@ function fixture({reduced = false, lang = 'pl'} = {}) {
     append(node) { node.parent = this; this.children.push(node); }
     remove() { this.parent.children = this.parent.children.filter(node => node !== this); }
   }
-  const scene = new Element({width:554, height:520});
-  scene.clientWidth = 554;
-  scene.clientHeight = 520;
+  const scene = new Element({width:1366, height:680});
+  scene.clientWidth = 1366;
+  scene.clientHeight = 680;
   const layer = new Element();
-  const toggle = new Element({left:400, top:476, width:154, height:44});
-  const mascot = new Element({left:157, top:140, width:240, height:240});
+  const area = new Element({width:1366,height:680});
+  const mascot = new Element({left:740, top:190, width:290, height:290});
   mascot.className = 'mascot-face';
-  scene.querySelector = selector => selector === '.hero-questions' ? layer : toggle;
-  scene.querySelectorAll = () => [mascot, toggle];
+  scene.querySelector = selector => selector === '.hero-questions' ? layer : mascot;
+  scene.querySelectorAll = selector => selector.includes('hero-white-space') ? [area] : [mascot];
   const doc = new EventTarget();
   doc.documentElement = {lang};
   doc.hidden = false;
@@ -111,6 +116,7 @@ function fixture({reduced = false, lang = 'pl'} = {}) {
   let resize;
   Object.assign(win, {
     innerHeight:900,
+    getComputedStyle:() => ({display:'block',clipPath:'polygon(63% 0,100% 0,100% 100%,48% 100%)'}),
     matchMedia:() => media,
     setTimeout:callback => { timers.set(++serial, callback); return serial; },
     clearTimeout:id => timers.delete(id),
@@ -120,8 +126,7 @@ function fixture({reduced = false, lang = 'pl'} = {}) {
     ResizeObserver:class { constructor(callback) { resize = callback; } observe() {} },
   });
   mountQuestions(scene, doc, win);
-  return {scene, layer, toggle, timers, doc, media,
-    click:() => toggle.dispatchEvent(new Event('click')),
+  return {scene, layer, timers, doc, media,
     resize:() => resize(),
     inView:value => intersection([{isIntersecting:value}]),
     tick:() => {
@@ -132,41 +137,33 @@ function fixture({reduced = false, lang = 'pl'} = {}) {
   };
 }
 
-test('pause stops timers and animation; resume after resize restarts the phrase lifecycle', () => {
+test('four questions rotate one at a time, keeping three fully visible during replacement', () => {
   const f = fixture();
-  assert.equal(f.layer.children.length, 1);
+  assert.equal(f.layer.children.length,4);
   f.tick();
-  assert.equal(f.layer.children.length, 2);
-  f.click();
-  assert.equal(f.timers.size, 0);
-  assert.equal(f.toggle.attributes['aria-pressed'], 'true');
-  assert.ok(f.scene.classList.contains('questions-paused'));
+  assert.equal(f.layer.children.filter(node=>!node.classList.contains('is-leaving')).length,3);
+  const leaving=f.layer.children.find(node=>node.classList.contains('is-leaving'));
+  const event=new Event('animationend');
+  event.animationName='question-out';
+  leaving.dispatchEvent(event);
+  assert.equal(f.layer.children.length,4);
+  assert.equal(new Set(f.layer.children.map(node=>node.textContent)).size,4);
+  assert.equal(f.timers.size,1);
   f.resize();
-  assert.equal(f.layer.children.length, 1);
-  assert.ok(f.layer.children[0].classList.contains('is-still'));
-  f.click();
-  assert.equal(f.timers.size, 1);
-  assert.equal(f.toggle.attributes['aria-pressed'], 'false');
-  assert.ok(f.layer.children[0].classList.contains('is-appearing'));
-  f.layer.children[0].dispatchEvent(new Event('animationend'));
-  assert.equal(f.layer.children.length, 0);
-  f.tick();
-  assert.equal(f.layer.children.length, 1);
+  assert.equal(f.layer.children.length,4);
+  assert.equal(f.timers.size,1);
 });
 
-test('reduced motion shows one static question, without a timer or pause control', () => {
-  const f = fixture({reduced:true, lang:'en'});
-  assert.equal(f.layer.children.length, 1);
-  assert.ok(f.layer.children[0].classList.contains('is-still'));
-  assert.ok(questions.en.includes(f.layer.children[0].textContent));
-  assert.equal(f.timers.size, 0);
-  assert.equal(f.toggle.hidden, true);
-  f.media.matches = false;
+test('reduced motion keeps four static questions with no animation timer or control', () => {
+  const f = fixture({reduced:true,lang:'en'});
+  assert.equal(f.layer.children.length,4);
+  assert.ok(f.layer.children.every(node=>!node.classList.contains('is-appearing')));
+  assert.ok(f.layer.children.every(node=>questions.en.includes(node.textContent)));
+  assert.equal(f.timers.size,0);
+  f.media.matches=false;
   f.media.dispatchEvent(new Event('change'));
-  assert.equal(f.toggle.hidden, false);
-  assert.equal(f.toggle.textContent, 'Pause questions');
-  assert.equal(f.timers.size, 1);
-  assert.ok(f.layer.children[0].classList.contains('is-appearing'));
+  assert.equal(f.layer.children.length,4);
+  assert.equal(f.timers.size,1);
 });
 
 test('hidden tabs and offscreen scenes suspend and resume without accumulating timers', () => {

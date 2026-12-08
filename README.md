@@ -7,20 +7,26 @@ Statyczna strona publikowana przez istniejący GitHub Pages. Na serwerze nie wym
 Aktualny, zatwierdzony kierunek to wariant 4 z niższym białym nagłówkiem
 (72 px na komputerze, 64 px na telefonie), żółtym polem tekstowym i białym
 ukośnym tłem maskotki. Na telefonie sekcje układają się jedna pod drugą.
-Logo nie ma dodatkowej apli, ramki ani cienia. Istniejące treści i dymki pozostają.
+Logo nie ma dodatkowej apli, ramki ani cienia. Treści strony pozostają; usunięto dwa stałe dymki przy maskotce.
 
 `hero-questions.mjs` dodaje 16 pytań w każdym języku tylko na stronach głównych
-PL/EN. Pytania pojawiają się i znikają przez 8,5 s; losowanie używa rzeczywistych
-wymiarów tekstu i omija maskotkę, stałe dymki, przycisk pauzy oraz inne pytania,
-również te zanikające. Przy braku miejsca pomija próbę. Maksymalnie wyświetla dwa
-pytania, a w wąskiej kolumnie jedno. Zmiana rozmiaru przelicza rozmieszczenie.
+PL/EN. Wyświetla cztery napisy bez ramek i tła, czcionką 18-22 px. Co 4,2 s
+rozpoczyna wymianę jednego pytania: zanikanie i pojawianie trwają po 1,2 s,
+a trzy pozostałe pytania pozostają widoczne. Losuje nowe miejsce dla kolejnego
+tekstu. Oba stałe hasła przy maskotce oraz przycisk pauzy zostały usunięte
+na zlecenie właściciela.
 
-Przycisk pozwala wstrzymać animację, ukryta karta i sekcja poza ekranem również
-ją wstrzymują. `prefers-reduced-motion` daje pojedyncze statyczne pytanie.
-Dekoracje są pomijane przez czytniki ekranu; główna treść strony jest zwykłym HTML.
-Moduł nie używa sieci ani pamięci użytkownika. Konto i polecenia nie ładują go.
-Wersja CSS/skryptów: `20261208-diagonal-questions`. Kontrole i punkt powrotu:
-[wydanie z 8 grudnia](RELEASE_20261208.md#ukośny-podział-i-pytania-wokół-maskotki).
+Rozmieszczenie wykorzystuje cały biały obszar sekcji, również poza kontenerem
+tekstu. Skrypt odczytuje faktyczny wielokąt `clip-path` białego tła i sprawdza
+wszystkie rogi każdego napisu z marginesem. Omija maskotkę z cieniem, treść główną
+i inne pytania. Do 760 px maskotka z pytaniami przechodzi pod tekst główny.
+Zmiana rozmiaru i załadowanie fontów przeliczają pozycje.
+
+Ukryta karta i sekcja poza ekranem wstrzymują animację. `prefers-reduced-motion`
+zachowuje cztery statyczne napisy. Dekoracje są pomijane przez czytniki ekranu;
+główna treść strony jest zwykłym HTML. Moduł nie używa sieci ani pamięci użytkownika.
+Konto i polecenia nie ładują go. Wersja CSS/skryptów: `20261208-open-questions`.
+Kontrole i punkty powrotu: [wydanie z 8 grudnia](RELEASE_20261208.md).
 
 ## Poprzedni żółty wygląd „Wyważony” (08.12.2026)
 

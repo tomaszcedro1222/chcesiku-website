@@ -59,3 +59,13 @@ test('public navigation keeps desktop and native mobile destinations, with one s
     assert.match(mobile, /class="language-switch"/, file);
   }
 });
+
+test('home decorations are plain questions without fixed slogans, bubbles or a pause button', () => {
+  for (const file of ['index.html', 'en/index.html']) {
+    const html = read(file);
+    assert.doesNotMatch(html, /brand-tag|question-toggle|Na co dzień i na wyjazd|Mniej szukania to mniej stresu|Everyday outings\. New adventures|Less searching means less stress/);
+    assert.match(html, /class="hero-white-space" aria-hidden="true"/);
+    assert.match(html, /class="hero-mobile-white" aria-hidden="true"/);
+    assert.match(html, /class="hero-questions" aria-hidden="true"/);
+  }
+});
