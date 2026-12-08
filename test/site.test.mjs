@@ -112,7 +112,7 @@ test('referral parser preserves valid codes and rejects malformed links without 
     assert.equal(referralAppUri(`${ORIGIN}/polecenie/${query}`),null);
   }
   const brand=/<a class="brand"[^>]*>\s*<img src="([^"]+)"/;
-  assert.equal(read('polecenie/index.html').match(brand)?.[1], '/'+read('index.html').match(brand)?.[1]);
+  assert.equal(new URL(read('polecenie/index.html').match(brand)?.[1], ORIGIN).href, new URL(read('index.html').match(brand)?.[1], ORIGIN).href);
 });
 
 test('referral preview preserves brand assets with the new account redemption flow', () => {

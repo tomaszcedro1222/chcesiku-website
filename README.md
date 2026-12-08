@@ -2,6 +2,49 @@
 
 Statyczna strona publikowana przez istniejący GitHub Pages. Na serwerze nie wymaga Node.js ani bazy danych. Wygenerowane pliki HTML i PNG są zapisane w repozytorium; workflow publikuje je bez dodatkowego budowania.
 
+## Żółty wygląd „Wyważony” (08.12.2026)
+
+Właściciel wybrał żółty kierunek „Miejski rytm”, następnie pierwszy z trzech
+dopracowanych układów - „Wyważony” - i zlecił publikację z możliwością powrotu.
+Zmiany publicznych stron PL i EN są w gałęzi `codex/yellow-website-20261208`.
+Punkt wyjścia lokalnej pracy to `683cc0c`; poprzednia produkcja to `36f5bac`.
+Istniejąca lokalna korekta `assets/map-route.svg` jest zachowana poza wydaniem.
+
+- `scripts/landing-layout.mjs` zawiera wspólny układ strony głównej i pobierania
+  oraz wersję arkusza stylów `20261208-balanced`. Główne generatory nadal zapisują
+  statyczny HTML, metadane SEO, warianty językowe i 31 adresów w sitemapie.
+- Żółta sekcja główna, oryginalna ikona aplikacji, czterokolumnowa instrukcja, sześć
+  filtrów oraz karty tekstowe zastępują zielone panele i schemat mapy.
+  Artykuły mają szerszą interlinię, ograniczoną długość wiersza i spis treści,
+  który na tablecie przechodzi nad tekst. Treści poradników i daty ich źródeł
+  nie zostały zmienione.
+- `scripts/site-navigation.mjs` generuje wspólne menu marketingowe. Na komputerze
+  mieści się w jednym rzędzie, a na telefonie używa natywnego `details`.
+  `navigation.js` zamyka menu po wyborze linku, kliknięciu poza nim i Escape.
+  Bez JavaScript menu nadal działa. Dymek brzmi „Mniej szukania to mniej stresu.”.
+- `assets/chce-siku-brand-560.webp` to lekka wersja rzeczywistej ikony aplikacji
+  (560 px, około 10 KB). Mała ikona w nawigacji pozostaje dotychczasowa.
+- `mascot.js` jest ładowany tylko na stronach głównych PL/EN. Źrenice dużej
+  ikony podążają za myszą, z ograniczonym przesunięciem i powrotem do środka
+  po opuszczeniu strony lub przewinięciu. Na ekranach dotykowych, bez JavaScript
+  i przy `prefers-reduced-motion` pozostaje statyczna ikona. Skrypt nie zapisuje
+  danych ani nie wysyła żądań sieciowych.
+- `/konto/`, `/konto/potwierdzenie/` i `/polecenie/` nadal korzystają wyłącznie
+  z własnego `account.css`. Skrypty konta i poleceń, pliki powiązań aplikacji
+  `.well-known`, konfiguracja, podglądy zaproszeń i Analytics pozostają bez zmian.
+  `test/design-boundaries.test.mjs` chroni tę granicę oraz odnośniki nowych stron.
+
+Kontrola lokalna: `npm run build`, 54/54 testy `npm test`, `git diff --check`.
+Porównanie SHA-256 167 istniejących plików chronionych (konto, polecenia,
+konfiguracja domeny, dane treści i istniejące grafiki podglądów) nie wykazało zmian.
+Sprawdzono widoki PL/EN na telefonie 320 px, polski widok 732 i 1280 px,
+menu mobilne oraz stronę pobierania na komputerze.
+Sitemap aktualizuje `lastmod` tylko czterech przebudowanych stron głównych
+i pobierania PL/EN, bez zmieniania dat artykułów. Nie wysyłano
+formularzy do produkcji i nie przyznawano testowych nagród. Istniejące środowisko
+Pages dopuszcza wyłącznie `main`; zatwierdzone wydanie jest wysyłane jako
+fast-forward tej gałęzi. [Wydanie i szybki powrót](RELEASE_20261208.md).
+
 ## Wersja angielska (27.10.2026)
 
 - `/en/`, `/en/download/`, `/en/guides/` i 9 poradników, w tym oryginalny przewodnik dla odwiedzających Polskę.
