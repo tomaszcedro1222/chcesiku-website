@@ -118,40 +118,59 @@ function fixture({reduced = false, lang = 'pl'} = {}) {
     innerHeight:900,
     getComputedStyle:() => ({display:'block',clipPath:'polygon(63% 0,100% 0,100% 100%,48% 100%)'}),
     matchMedia:() => media,
-    setTimeout:callback => { timers.set(++serial, callback); return serial; },
+    setTimeout:(callback,delay) => { timers.set(++serial, {callback,delay}); return serial; },
     clearTimeout:id => timers.delete(id),
     requestAnimationFrame:callback => { callback(); return 1; },
     cancelAnimationFrame:() => {},
     IntersectionObserver:class { constructor(callback) { intersection = callback; } observe() {} },
     ResizeObserver:class { constructor(callback) { resize = callback; } observe() {} },
   });
-  mountQuestions(scene, doc, win);
+  mountQuestions(scene, doc, win, seeded(17));
   return {scene, layer, timers, doc, media,
     resize:() => resize(),
     inView:value => intersection([{isIntersecting:value}]),
     tick:() => {
-      const [id, callback] = timers.entries().next().value;
+      const [id, {callback}] = timers.entries().next().value;
       timers.delete(id);
       callback();
     },
   };
 }
 
-test('four questions rotate one at a time, keeping three fully visible during replacement', () => {
+test('each phrase starts and restarts independently with different random delays', () => {
   const f = fixture();
   assert.equal(f.layer.children.length,4);
+  assert.equal(f.timers.size,4);
+  const initialDelays=[...f.timers.values()].map(task=>task.delay);
+  assert.equal(new Set(initialDelays).size,4);
+  assert.ok(Math.max(...initialDelays)-Math.min(...initialDelays)>800);
   f.tick();
-  assert.equal(f.layer.children.filter(node=>!node.classList.contains('is-leaving')).length,3);
-  const leaving=f.layer.children.find(node=>node.classList.contains('is-leaving'));
-  const event=new Event('animationend');
-  event.animationName='question-out';
-  leaving.dispatchEvent(event);
+  assert.equal(f.timers.size,3);
+  const visible=f.layer.children.find(node=>node.classList.contains('is-appearing'));
+  assert.ok(visible);
+  f.tick();
+  assert.equal(f.layer.children.filter(node=>node.classList.contains('is-appearing')).length,2);
+  assert.equal(f.timers.size,2);
+  visible.dispatchEvent(new Event('animationend'));
+  assert.equal(visible.style.visibility,'hidden');
+  assert.equal(f.timers.size,3,'only the completed phrase schedules its next appearance');
+  const nextDelay=[...f.timers.values()].at(-1).delay;
+  assert.ok(nextDelay>=180&&nextDelay<=1680);
+  assert.equal(f.layer.children.filter(node=>node.classList.contains('is-appearing')).length,1);
+  f.tick();f.tick();f.tick();
   assert.equal(f.layer.children.length,4);
   assert.equal(new Set(f.layer.children.map(node=>node.textContent)).size,4);
-  assert.equal(f.timers.size,1);
+});
+
+test('resize cancels the old phrase timers and ignores obsolete animation events', () => {
+  const f=fixture();
+  f.tick();
+  const old=f.layer.children.find(node=>node.classList.contains('is-appearing'));
   f.resize();
   assert.equal(f.layer.children.length,4);
-  assert.equal(f.timers.size,1);
+  assert.equal(f.timers.size,4);
+  old.dispatchEvent(new Event('animationend'));
+  assert.equal(f.timers.size,4);
 });
 
 test('reduced motion keeps four static questions with no animation timer or control', () => {
@@ -163,7 +182,7 @@ test('reduced motion keeps four static questions with no animation timer or cont
   f.media.matches=false;
   f.media.dispatchEvent(new Event('change'));
   assert.equal(f.layer.children.length,4);
-  assert.equal(f.timers.size,1);
+  assert.equal(f.timers.size,4);
 });
 
 test('hidden tabs and offscreen scenes suspend and resume without accumulating timers', () => {
@@ -176,8 +195,8 @@ test('hidden tabs and offscreen scenes suspend and resume without accumulating t
   assert.equal(f.timers.size, 0);
   f.doc.hidden = false;
   f.doc.dispatchEvent(new Event('visibilitychange'));
-  assert.equal(f.timers.size, 1);
+  assert.equal(f.timers.size, 4);
   assert.ok(!f.scene.classList.contains('questions-paused'));
   f.doc.dispatchEvent(new Event('visibilitychange'));
-  assert.equal(f.timers.size, 1);
+  assert.equal(f.timers.size, 4);
 });

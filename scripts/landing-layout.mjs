@@ -1,5 +1,5 @@
 /** Shared public landing layouts. Account and referral pages are independent. */
-export const designVersion = '20261208-open-questions';
+export const designVersion = '20261208-random-questions';
 export const designUpdated = '2026-12-08';
 
 const copy = {

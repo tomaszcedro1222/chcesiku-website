@@ -121,17 +121,16 @@ export function arrangeQuestions(bounds, sizes, blocked, polygon, random = Math.
   return best;
 }
 
-export function mountQuestions(scene, doc = document, win = window) {
+export function mountQuestions(scene, doc = document, win = window, random = Math.random) {
   const layer = scene.querySelector('.hero-questions');
   const mascot = scene.querySelector('.mascot-face');
   if (!layer || !mascot) return;
   const pool = questions[doc.documentElement.lang.startsWith('en') ? 'en' : 'pl'];
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
   const active = new Set();
-  let queue = shuffled(pool);
-  let timer = 0;
+  let queue = shuffled(pool, random);
+  const slots = new Set();
   let resizeFrame = 0;
-  let leaving = null;
   const initial = scene.getBoundingClientRect();
   let inView = initial.bottom > 0 && initial.top < win.innerHeight;
   const running = () => !reduced.matches && !doc.hidden && inView;
@@ -162,72 +161,99 @@ export function mountQuestions(scene, doc = document, win = window) {
   const place = (node, point) => {
     node.style.left = `${point.left}px`;
     node.style.top = `${point.top}px`;
-    node.style.visibility = '';
     active.add(node);
-    if (!reduced.matches) node.classList.add('is-appearing');
   };
+  const randomPause = () => 180 + random() * 1500;
 
-  function schedule() {
-    win.clearTimeout(timer);
-    timer = 0;
-    if (running() && !leaving && active.size) timer = win.setTimeout(rotate, 4200);
+  function schedule(slot, delay = randomPause()) {
+    win.clearTimeout(slot.timer);
+    slot.timer = 0;
+    if (!running() || slot.showing) return;
+    slot.timer = win.setTimeout(() => show(slot), delay);
   }
 
-  function addReplacement(previous) {
-    if (!queue.length) queue = shuffled(pool);
-    const visible = new Set([...active].map(el => el.textContent));
-    const candidates = [...queue, ...shuffled(pool)].filter(text => !visible.has(text) && text !== previous.textContent);
+  function replace(slot) {
+    const previous = slot.node;
+    const previousRect = relative(previous);
+    active.delete(previous);
+    if (!queue.length) queue = shuffled(pool, random);
+    const used = new Set([...active].map(el => el.textContent));
+    const candidates = [...new Set([...queue, ...shuffled(pool, random)])]
+      .filter(text => !used.has(text) && text !== previous.textContent);
     for (const text of candidates) {
       const node = create(text);
-      const point = findFreePosition(bounds(), relative(node), obstacles(), Math.random, polygon());
+      // Prefer a noticeably different position, retaining a safe fallback in tight layouts.
+      let point = null;
+      let distance = -1;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const candidate = findFreePosition(bounds(), relative(node), obstacles(), random, polygon());
+        if (!candidate) break;
+        const delta = Math.hypot(candidate.left - previousRect.left, candidate.top - previousRect.top);
+        if (delta > distance) { point = candidate; distance = delta; }
+        if (delta > Math.min(180, scene.clientWidth * .25)) break;
+      }
       if (point) {
         queue = queue.filter(value => value !== text);
+        previous.remove();
+        slot.node = node;
         place(node, point);
         return;
       }
       node.remove();
     }
-    // Extreme zoom can leave room only for the previous phrase. Keep its known safe box.
-    previous.classList.remove('is-leaving', 'is-appearing');
-    layer.append(previous);
+    // The old reserved box is still safe if zoom leaves no space for another phrase.
     active.add(previous);
-    if (!reduced.matches) previous.classList.add('is-appearing');
   }
 
-  function rotate() {
-    timer = 0;
-    if (!running()) return;
-    const node = active.values().next().value;
-    leaving = node;
-    node.classList.remove('is-appearing');
-    node.classList.add('is-leaving');
-    node.addEventListener('animationend', event => {
-      if (event.animationName !== 'question-out' || !active.has(node)) return;
-      active.delete(node);
-      node.remove();
-      leaving = null;
-      addReplacement(node);
-      schedule();
+  function show(slot) {
+    slot.timer = 0;
+    if (!running() || !slots.has(slot)) return;
+    if (slot.used) replace(slot);
+    slot.used = true;
+    slot.showing = true;
+    const node = slot.node;
+    node.style.visibility = '';
+    node.addEventListener('animationend', () => {
+      if (!slots.has(slot) || slot.node !== node) return;
+      node.classList.remove('is-appearing');
+      node.style.visibility = 'hidden';
+      slot.showing = false;
+      schedule(slot);
     }, {once:true});
+    node.classList.add('is-appearing');
   }
 
   function resetLayout() {
     resizeFrame = 0;
-    win.clearTimeout(timer);
-    leaving = null;
+    slots.forEach(slot => win.clearTimeout(slot.timer));
+    slots.clear();
     active.forEach(node => node.remove());
     active.clear();
-    if (queue.length < 4) queue = shuffled(pool);
+    if (queue.length < 4) queue = shuffled(pool, random);
     const nodes = queue.splice(0,4).map(create);
-    const positions = arrangeQuestions(bounds(), nodes.map(relative), obstacles(), polygon());
-    for (const point of positions) place(nodes[point.index], point);
+    const positions = arrangeQuestions(bounds(), nodes.map(relative), obstacles(), polygon(), random);
+    const phases = shuffled([0, 1, 2, 3], random);
+    for (const point of positions) {
+      const node = nodes[point.index];
+      place(node, point);
+      const slot = {node, timer:0, showing:false, used:false};
+      slots.add(slot);
+      if (reduced.matches) {
+        node.style.visibility = '';
+        node.classList.add('is-still');
+      } else schedule(slot, phases.pop() * 500 + random() * 550);
+    }
     nodes.filter(node => !active.has(node)).forEach(node => node.remove());
-    sync();
+    scene.classList.toggle('questions-paused', !running());
   }
 
   function sync() {
     scene.classList.toggle('questions-paused', !running());
-    schedule();
+    // CSS pauses visible fades; each waiting phrase owns its own next-start timer.
+    slots.forEach(slot => {
+      if (!running()) { win.clearTimeout(slot.timer); slot.timer = 0; }
+      else if (!slot.showing && !slot.timer) schedule(slot);
+    });
   }
 
   const relayout = () => {
@@ -236,7 +262,7 @@ export function mountQuestions(scene, doc = document, win = window) {
   };
   reduced.addEventListener('change', resetLayout);
   doc.addEventListener('visibilitychange', sync);
-  win.addEventListener('pagehide', () => win.clearTimeout(timer));
+  win.addEventListener('pagehide', () => slots.forEach(slot => { win.clearTimeout(slot.timer); slot.timer = 0; }));
   win.addEventListener('pageshow', sync);
   if (win.IntersectionObserver) {
     new win.IntersectionObserver(entries => { inView = entries[0].isIntersecting; sync(); }).observe(scene);

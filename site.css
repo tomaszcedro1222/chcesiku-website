@@ -1595,13 +1595,12 @@ h1 { letter-spacing:-.025em }
 .mascot-face { transform:rotate(-7deg) }
 /* Text uses the whole white polygon, including the space outside the content wrap. */
 .hero-questions { position:absolute; inset:0; pointer-events:none; user-select:none }
-.hero-question { position:absolute; left:0; top:0; display:block; width:max-content; max-width:min(290px,calc(100% - 44px)); padding:0; border:0; border-radius:0; background:transparent; color:#62645b; font-size:clamp(1.125rem,1.4vw,1.375rem); font-weight:550; line-height:1.45; text-wrap:balance; overflow-wrap:anywhere; opacity:1 }
-.hero-question.is-appearing { animation:question-in 1.2s ease-in-out both }
-.hero-question.is-leaving { animation:question-out 1.2s ease-in-out both }
+.hero-question { position:absolute; left:0; top:0; display:block; width:max-content; max-width:min(290px,calc(100% - 44px)); padding:0; border:0; border-radius:0; background:transparent; color:#62645b; font-size:clamp(1.125rem,1.4vw,1.375rem); font-weight:550; line-height:1.45; text-wrap:balance; overflow-wrap:anywhere; opacity:0 }
+.hero-question.is-appearing { animation:question-fade 3s ease-in-out both }
+.hero-question.is-still { opacity:1 }
 .questions-paused .hero-question { animation-play-state:paused }
-@keyframes question-in { from { opacity:0 } to { opacity:1 } }
-@keyframes question-out { from { opacity:1 } to { opacity:0 } }
-@media(prefers-reduced-motion:reduce) { .hero-question.is-appearing,.hero-question.is-leaving { animation:none; opacity:1 } }
+@keyframes question-fade { 0%,100% { opacity:0 } 18%,82% { opacity:1 } }
+@media(prefers-reduced-motion:reduce) { .hero-question.is-appearing { animation:none; opacity:1 } }
 .benefit-ribbon ul { justify-content:space-between; gap:20px; padding-block:24px }
 .benefit-ribbon li { font-size:.875rem; gap:11px }
 .how-section { padding:42px 0 52px }
