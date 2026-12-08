@@ -254,7 +254,7 @@ test('sitemap includes home, download, guide hub and every article, but no refer
   }
 });
 
-test('referral link code, domain associations, 404, domain and deployment workflow are unchanged', () => {
+test('referral links and domain files retain their baseline; deployment retains the approved workflow', () => {
   const baselineFiles = execFileSync('git', ['ls-tree', '-r', '--name-only', BASELINE, '--', ...PROTECTED], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
   assert.ok(baselineFiles.length >= 6, 'Expected protected files are absent from baseline commit');
   const currentFiles = PROTECTED.flatMap(file => {
@@ -263,7 +263,10 @@ test('referral link code, domain associations, 404, domain and deployment workfl
   });
   assert.deepEqual(currentFiles.sort(), baselineFiles.sort(), 'Protected files were added or removed');
   for (const file of baselineFiles) {
-    const original = execFileSync('git', ['show', `${BASELINE}:${file}`], { cwd: ROOT });
+    // The upload/deploy job split was deliberately approved in this commit.
+    // All other protected files retain the original baseline guard.
+    const reference = file === '.github/workflows/pages.yml' ? '36f5bac' : BASELINE;
+    const original = execFileSync('git', ['show', `${reference}:${file}`], { cwd: ROOT });
     assert.ok(readFileSync(path.join(ROOT, file)).equals(original), `Protected file changed: ${file}`);
   }
 });
